@@ -67,9 +67,6 @@ local keyword_position = GetVariable("keyword_position") or "endw"
 local default_command
 
 local mob_attack_sequence = 0
--- aard-aoric+: conwall sends one attack at a time (see Conwall_next)
-local conwall_queue = {}
-local conwall_mark = 0
 targT = {}
 
 function ConwNote(message)
@@ -471,7 +468,7 @@ function Send_consider()
     end
 end -- Send_consider
 
-function Execute_Mob(command, index, marker)
+function Execute_Mob(command, index)
     wait.make(function()
         wait.time(0.01)
         local target
@@ -486,7 +483,6 @@ function Execute_Mob(command, index, marker)
         targT[index].attack_sequence = mob_attack_sequence
         ConwInfo(command .. " " .. target)
         Execute(command .. " " .. target)
-        if marker then SendNoEcho("echo " .. marker) end -- aard-aoric+
     end)
 end
 
@@ -636,15 +632,13 @@ function Conw_all(name, line, wildcards)
             ConwInfo("Conwalling " .. executeCount .. " targets (No AoE)")
 
             -- Attack targets in reverse order to better handle mobs with the same name.
-            -- aard-aoric+: queue them here, not in the game. Sending all at once froze each
-            -- '4.mob' number at send time; a lower one dying first made later ones miss.
-            conwall_queue = {}
+            -- This ensures that if you kill the first target before engaging the next target
+            -- that it is still able to successfully initiate an attack as the order wouldn't have changed.
             for i = #validTargets, #validTargets - executeCount + 1, -1 do
                 local targetIndex = validTargets[i]
                 targT[targetIndex].attacked = true
-                table.insert(conwall_queue, targT[targetIndex])
+                Execute_Mob(default_command, targetIndex)
             end
-            Conwall_next()
         end
     end
 
@@ -652,26 +646,6 @@ function Conw_all(name, line, wildcards)
 end
 
 -- Taken from http://stackoverflow.com/questions/15706270/sort-a-table-in-lua
--- aard-aoric+: send the next queued conwall attack with the mob's current number,
--- then an echo marker; the marker comes back once the game ran the attack, and
--- by then any death before it has renumbered targT (Update_kill).
-function Conwall_next()
-    while #conwall_queue > 0 do
-        local mob = table.remove(conwall_queue, 1)
-        for k, v in ipairs(targT) do
-            if v == mob and not (v.dead or v.left) then
-                conwall_mark = conwall_mark + 1
-                Execute_Mob(default_command, k, "CONWQ-" .. conwall_mark)
-                return
-            end
-        end
-    end
-end
-
-function Conwall_marker(name, line, wildcards)
-    if tonumber(wildcards[1]) == conwall_mark then Conwall_next() end
-end
-
 function spairs(t, order)
     -- collect the keys
     local keys = {}
@@ -1099,7 +1073,6 @@ function Adapt_consider(name, line, wildcards)
     if GetVariable("waiting_for_consider_start") == "true" then
         SetVariable("waiting_for_consider_start", "false")
         targT = {}
-        conwall_queue = {} -- aard-aoric+
         mob_attack_sequence = 0
     end
 
@@ -1345,10 +1318,6 @@ function ConfigureTriggers()
 end
 
 function OnPluginInstall()
-    -- aard-aoric+: hidden echo marker for conwall's one-at-a-time attacks
-    AddTriggerEx("conwall_marker", "^CONWQ-(\\d+)\\s*$", "",
-        trigger_flag.Enabled + trigger_flag.RegularExpression + trigger_flag.OmitFromOutput + trigger_flag.Replace,
-        -1, 0, "", "Conwall_marker", 12, 100)
 
     if SHOW_WELCOME then
         Note("Consider_Window.xml installed")
