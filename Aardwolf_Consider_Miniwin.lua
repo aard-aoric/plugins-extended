@@ -1284,8 +1284,37 @@ function MouseUp(flags, hotspot_id, win)
     return true
 end
 
+-- the window's three fonts (normal, strikeout, bold) from Font_name / Font_size, and the line metrics
+function Set_fonts()
+    WindowFont(Win, Font_id, Font_name, Font_size, false, false, false, false, 0, 0) -- normal
+    Font_height = WindowFontInfo(Win, Font_id, 1) -- height
+    Ascent = WindowFontInfo(Win, Font_id, 2)
+    Descent = WindowFontInfo(Win, Font_id, 3)
+
+    WindowFont(Win, FontStrikeout_id, Font_name, Font_size, false, false, false, true, 0, 0) -- strikeout
+    WindowFont(Win, FontBold_id, Font_name, Font_size, true, false, false, false, 0, 0) -- bold
+end
+
+function Set_title_width()
+    Title_width = WindowTextWidth(Win, Font_id, TITLE .. " (" .. default_command .. ")" .. " - ON EKMC RGNW -100..+100")
+    Banner_width = Title_width + BORDER_WIDTH * 2 + TEXT_OFFSET * 2
+end
+
+-- aard-aoric+: Change Font (as S&D's title-bar menu): the font is saved for this client only
+function Change_font()
+    local picked = utils.fontpicker(Font_name, Font_size)
+    if not picked then return end
+    Font_name, Font_size = picked.name, picked.size
+    SetVariable("conw_font_name", Font_name)
+    SetVariable("conw_font_size", tostring(Font_size))
+    Set_fonts()
+    Set_title_width()
+    if #targT > 0 then Show_Window() else Show_Banner() end
+    ConwNote("Font: " .. Font_name .. " " .. Font_size)
+end
+
 function Right_click_menu()
-    Menustring = "!Bring to Front|Send to Back"
+    Menustring = "!Bring to Front|Send to Back|Change Font..."
     Result = WindowMenu(Win, WindowInfo(Win, 14), WindowInfo(Win, 15), Menustring)
     if Result ~= "" then
         local numResult = tonumber(Result)
@@ -1297,6 +1326,8 @@ function Right_click_menu()
             -- send to back
             CallPlugin("462b665ecb569efbf261422f", "dropMe", Win)
             -- Note("Back")
+        elseif numResult == 3 then
+            Change_font()
         end
     end
 end
@@ -1328,7 +1359,11 @@ function OnPluginInstall()
     Win = WIN_STACK .. GetPluginID()
 
     local fonts = utils.getfontfamilies()
-    if fonts[FONT_NAME] then
+    if GetVariable("conw_font_name") then
+        -- aard-aoric+: the font picked with the right-click menu's Change Font (saved per client)
+        Font_name = GetVariable("conw_font_name")
+        Font_size = tonumber(GetVariable("conw_font_size")) or FONT_SIZE
+    elseif fonts[FONT_NAME] then
         Font_size = FONT_SIZE
         Font_name = FONT_NAME
     elseif fonts.Dina then
@@ -1349,13 +1384,7 @@ function OnPluginInstall()
     check(WindowCreate(Win, Windowinfo.window_left, Windowinfo.window_top, 1, 1, Windowinfo.window_mode,
         Windowinfo.window_flags, BACKGROUND_COLOUR))
 
-    WindowFont(Win, Font_id, Font_name, Font_size, false, false, false, false, 0, 0) -- normal
-    Font_height = WindowFontInfo(Win, Font_id, 1) -- height
-    Ascent = WindowFontInfo(Win, Font_id, 2)
-    Descent = WindowFontInfo(Win, Font_id, 3)
-
-    WindowFont(Win, FontStrikeout_id, Font_name, Font_size, false, false, false, true, 0, 0) -- strikeout
-    WindowFont(Win, FontBold_id, Font_name, Font_size, true, false, false, false, 0, 0) -- bold
+    Set_fonts()
 
     default_command = GetVariable("default_command") or "kill"
     keyword_position = GetVariable("keyword_position") or "endw"
@@ -1394,8 +1423,7 @@ end -- OnPluginInstall
 
 function OnPluginEnable()
     Load_conwall_options()
-    Title_width = WindowTextWidth(Win, Font_id, TITLE .. " (" .. default_command .. ")" .. " - ON EKMC RGNW -100..+100")
-    Banner_width = Title_width + BORDER_WIDTH * 2 + TEXT_OFFSET * 2
+    Set_title_width()
     Show_Banner()
     CheckAMB()
 end -- OnPluginEnable

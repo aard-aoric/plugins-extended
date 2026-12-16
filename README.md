@@ -7,7 +7,7 @@ put the files in `MUSHclient/worlds/plugins/` over the old ones and reload the p
 | Plugin | Original author | What changed |
 |---|---|---|
 | `Aardwolf_Clock.xml` | Crowley, with help from Fiendish | Redrew its whole window 4 times a second, a big share of client lag. Now redraws only when needed, default once a second; `aardclock rate <0.25-5>` sets it |
-| `Aardwolf_Consider_Miniwin.lua` (+ the unchanged `.xml`) | Blainer | Right-click on the title bar now opens its Bring to Front / Send to Back menu (it never did); `consider all` no longer repeats on every state change or several times for one event |
+| `Aardwolf_Consider_Miniwin.lua` (+ the unchanged `.xml`) | Blainer | Right-click on the title bar now opens its Bring to Front / Send to Back menu (it never did), plus Change Font... (saved per client; for systems without the Dina font); `consider all` no longer repeats on every state change or several times for one event |
 | `Galabans_Moons.xml` | Galaban, Szzilleriel | 1.3: "up in" was one tick short; moon rise/fall lines recalculate the conjunctions at once; alerts no longer wait for the next game line; a `Variable()` typo |
 
 Our edits are marked in the files (`aard-aoric+` comments, or a note in the header).
