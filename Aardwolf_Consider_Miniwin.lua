@@ -109,6 +109,10 @@ local previous_state = 0
 -- (combat end, room entry, "X appears in the room", ...) can fire for one event.
 local CONSIDER_MIN_INTERVAL = 1.5
 local last_consider_at = -1000
+-- aard-aoric+ (29 Dec): a consider whose 'echo nhm' never came back (a failed 'run' makes the game drop the queued
+-- commands) left doing_consider "true" for good: every later consider was skipped and the window kept the old list.
+-- After this many seconds without the marker, the next consider is sent anyway. utils.timer is wall time (os.clock was CPU time).
+local CONSIDER_TIMEOUT = 5
 
 function OnPluginBroadcast(msg, id, name, text)
     local gmcparg = ""
@@ -450,10 +454,10 @@ function Send_consider()
         return
     end
 
-    if GetVariable("doing_consider") == "true" then
+    local now = utils.timer()
+    if GetVariable("doing_consider") == "true" and (now - last_consider_at) < CONSIDER_TIMEOUT then
         return
     else
-        local now = os.clock()
         if (now - last_consider_at) < CONSIDER_MIN_INTERVAL then
             ConwInfo("consider skipped (one was just sent)")
             return
